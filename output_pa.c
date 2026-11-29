@@ -505,6 +505,8 @@ static int pa_callback(void *pa_input, void *pa_output, unsigned long pa_frames_
 #endif
 	int ret;
 	frames_t frames;
+	u8_t *track_start;
+	bool retry;
 
 	optr = (u8_t *)pa_output;
 
@@ -525,9 +527,15 @@ static int pa_callback(void *pa_input, void *pa_output, unsigned long pa_frames_
 	output.frames_played_dmp = output.frames_played;
 
 	do {
+		track_start = output.track_start;
 		frames = _output_frames(pa_frames_wanted);
 		pa_frames_wanted -= frames;
-	} while (pa_frames_wanted > 0 && frames != 0);
+		// _output_frames returns 0 when it consumes a track start sitting at the
+		// read pointer: state is updated but no audio is written yet. Call it
+		// again instead of padding the rest of the buffer with silence, unless
+		// the sample rate changed (the stream is reopened in that case).
+		retry = !frames && track_start && !output.track_start && pa.rate == output.current_sample_rate;
+	} while (pa_frames_wanted > 0 && (frames != 0 || retry));
 
 	if (pa_frames_wanted > 0) {
 		LOG_DEBUG("pad with silence");
