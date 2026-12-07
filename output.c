@@ -70,6 +70,23 @@ frames_t _output_frames(frames_t avail) {
 	if (output.state == OUTPUT_SKIP_FRAMES) {
 		if (frames > 0) {
 			frames_t skip = min(frames, output.skip_frames);
+			// Do not skip over a pending track start or the start of a crossfade/fade: the code below
+			// only acts on them when readp lands exactly on them, so skipping past would lose the
+			// track start (no STMs: LMS then thinks this player is still in the previous track) and
+			// leave the fade pending. Stop there and drop the rest of the skip, as is done when the
+			// skip exceeds the buffered frames; LMS asks again if the player is still behind.
+			u8_t *marks[2] = { output.track_start, output.fade == FADE_DUE ? output.fade_start : NULL };
+			int m;
+			for (m = 0; m < 2; m++) {
+				if (marks[m]) {
+					frames_t dist = (marks[m] >= outputbuf->readp ? (frames_t)(marks[m] - outputbuf->readp) :
+						(frames_t)(marks[m] + outputbuf->size - outputbuf->readp)) / BYTES_PER_FRAME;
+					if (dist < skip) {
+						LOG_INFO("skip limited to %u frames by a %s", dist, m == 0 ? "track start" : "fade start");
+						skip = dist;
+					}
+				}
+			}
 			LOG_INFO("skip %u of %u frames", skip, output.skip_frames);
 			frames -= skip;
 			output.frames_played += skip;
