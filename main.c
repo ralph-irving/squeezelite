@@ -94,6 +94,7 @@ static void usage(const char *argv0) {
 #if defined(GPIO) && defined(RPI)
 		   "  -G <GPIO Chip #>:<GPIO Line #>:<H/L>\tSpecify the GPIO chip number, GPIO line# to use for Amp Power Relay and if the output should be Active High or Low\n"
 #endif
+		   "  -F <secs>\t\tFade in over <secs> seconds when playback starts from stopped (e.g. resume)\n"
 		   "  -e <codec1>,<codec2>\tExplicitly exclude native support of one or more codecs; known codecs: " CODECS "\n"
 		   "  -f <logfile>\t\tWrite debug to logfile\n"
 #if IR
@@ -366,7 +367,7 @@ int main(int argc, char **argv) {
 
 	while (optind < argc && strlen(argv[optind]) >= 2 && argv[optind][0] == '-') {
 		char *opt = argv[optind] + 1;
-		if (strstr("oabcCdefmMnNpPrsZ"
+		if (strstr("oabcCdefFmMnNpPrsZ"
 #if ALSA
 				   "UVO"
 #endif
@@ -534,6 +535,9 @@ int main(int argc, char **argv) {
 			break;
 		case 'Z':
 			maxSampleRate = atoi(optarg);
+			break;
+		case 'F':
+			start_fade_secs = atoi(optarg);
 			break;
 		case 'W':
 			pcm_check_header = true;
