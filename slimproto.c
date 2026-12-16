@@ -86,6 +86,9 @@ static struct {
 
 int autostart;
 bool sentSTMu, sentSTMo, sentSTMl;
+
+// -F: fade in over this many seconds when playback starts from stopped (0 = off)
+unsigned start_fade_secs = 0;
 u32_t new_server;
 char *new_server_cap;
 #define PLAYER_NAME_LEN 64
@@ -384,6 +387,12 @@ static void process_strm(u8_t *pkt, int len) {
 			output.next_replay_gain = unpackN(&strm->replay_gain);
 			output.fade_mode = strm->transition_type - '0';
 			output.fade_secs = strm->transition_period;
+			if (start_fade_secs && output.fade_mode == FADE_NONE && output.state <= OUTPUT_STOPPED) {
+				// starting from stopped (e.g. resume after a server-side stop): avoid an abrupt
+				// mid-track start; gapless/enqueued tracks arrive while running and are unaffected
+				output.fade_mode = FADE_IN;
+				output.fade_secs = start_fade_secs;
+			}
 			output.invert    = (strm->flags & 0x03) == 0x03;
 			output.channels  = (strm->flags & 0x0c) >> 2;
 			LOG_DEBUG("set fade mode: %u, channels: %u, invert: %u", output.fade_mode, output.channels, output.invert);
