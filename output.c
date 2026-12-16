@@ -25,6 +25,8 @@
 
 static log_level loglevel;
 
+#define FADE_STEP_FRAMES 32
+
 struct outputstate output;
 
 static struct buffer buf;
@@ -55,6 +57,9 @@ frames_t _output_frames(frames_t avail) {
 	s32_t gainR = output.current_replay_gain ? gain(output.gainR, output.current_replay_gain) : output.gainR;
 
 	if (output.invert) { gainL = -gainL; gainR = -gainR; }
+
+	// the fade code below scales gainL/gainR per chunk; keep the base so it is not compounded
+	const s32_t base_gainL = gainL, base_gainR = gainR;
 
 	frames = _buf_used(outputbuf) / BYTES_PER_FRAME;
 	silence = false;
@@ -122,6 +127,9 @@ frames_t _output_frames(frames_t avail) {
 		frames_t out_frames;
 		frames_t cont_frames = _buf_cont_read(outputbuf) / BYTES_PER_FRAME;
 		int wrote;
+
+		gainL = base_gainL;
+		gainR = base_gainR;
 		
 		if (output.track_start && !silence) {
 			if (output.track_start == outputbuf->readp) {
@@ -222,14 +230,15 @@ frames_t _output_frames(frames_t avail) {
 					}
 					if (output.fade_dir == FADE_UP || output.fade_dir == FADE_DOWN) {
 						// fade in, in-out, out handled via altering standard gain
+						// gain is constant per chunk, so keep chunks short or the steps are audible (zipper noise)
 						s32_t fade_gain;
+						cont_frames = min(cont_frames, FADE_STEP_FRAMES);
 						if (output.fade_dir == FADE_DOWN) {
 							cur_f = dur_f - cur_f;
 						}
 						fade_gain = to_gain((float)cur_f / (float)dur_f);
-						gainL = gain(gainL, fade_gain);
-						gainR = gain(gainR, fade_gain);
-						if (output.invert) { gainL = -gainL; gainR = -gainR; }
+						gainL = gain(base_gainL, fade_gain); // base already carries replay gain and invert
+						gainR = gain(base_gainR, fade_gain);
 					}
 					if (output.fade_dir == FADE_CROSS) {
 						// cross fade requires special treatment - performed later based on these values
