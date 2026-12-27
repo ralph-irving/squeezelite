@@ -174,8 +174,10 @@ Override the player's hardware model name. The default value is
 .B \-T <deviceid>
 Override the SlimProto HELO device ID with a decimal value from 0 to 255.
 The default is 12 (SqueezePlay).
-Use 4 to identify as a Squeezebox 3 (Classic); in this mode, display and
+Use 4 to select the shared Squeezebox 2/3 (Classic) identity; in this mode, display and
 visualization commands are ignored because Squeezelite has no hardware display.
+Lyrion Music Server may label this identity as Squeezebox2; it distinguishes
+the Classic model name using the player's MAC address.
 This does not emulate the hardware or change the reported codec capabilities.
 Other IDs may require protocol features that Squeezelite does not implement.
 This option is independent of

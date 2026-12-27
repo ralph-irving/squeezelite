@@ -528,7 +528,7 @@ static struct handler handlers[] = {
 
 static void process(u8_t *pack, int len) {
 	struct handler *h = handlers;
-	// Squeezebox 3 display commands have no effect on this headless player.
+	// Squeezebox 2/3 display commands have no effect on this headless player.
 	if (device_id == 4 && len >= 4 && (!strncmp((char *)pack, "visu", 4) ||
 									 !strncmp((char *)pack, "stat", 4) ||
 									 !strncmp((char *)pack, "visg", 4) ||

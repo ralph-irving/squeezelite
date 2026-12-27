@@ -101,7 +101,7 @@ static void usage(const char *argv0) {
 #endif
 		   "  -m <mac addr>\t\tSet mac address, format: ab:cd:ef:12:34:56\n"
 		   "  -M <modelname>\tSet the squeezelite player model name sent to the server (default: " MODEL_NAME_STRING ")\n"
-		   "  -T <deviceid>\t\tSet the SlimProto device ID (0-255, default 12); 4 = Squeezebox 3 (no display)\n"
+		   "  -T <deviceid>\t\tSet the SlimProto device ID (0-255, default 12); 4 = Squeezebox 2/3 (no display)\n"
 		   "  -n <name>\t\tSet the player name\n"
 		   "  -N <filename>\t\tStore player name in filename to allow server defined name changes to be shared between servers (not supported with -n)\n"
 		   "  -W\t\t\tRead wave and aiff format from header, ignore server parameters\n"
