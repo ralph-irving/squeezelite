@@ -42,6 +42,7 @@ static log_level loglevel;
 #endif
 
 static sockfd sock = -1;
+static u8_t device_id = 12;
 static in_addr_t slimproto_ip = 0;
 
 extern struct buffer *streambuf;
@@ -138,7 +139,7 @@ static void sendHELO(bool reconnect, const char *fixed_cap, const char *var_cap,
 	memset(&pkt, 0, sizeof(pkt));
 	memcpy(&pkt.opcode, "HELO", 4);
 	pkt.length = htonl(sizeof(struct HELO_packet) - 8 + strlen(base_cap) + strlen(fixed_cap) + strlen(var_cap));
-	pkt.deviceid = 12; // squeezeplay
+	pkt.deviceid = device_id;
 	pkt.revision = 0;
 	packn(&pkt.wlan_channellist, reconnect ? 0x4000 : 0x0000);
 	packN(&pkt.bytes_received_H, (u64_t)status.stream_bytes >> 32);
@@ -527,6 +528,15 @@ static struct handler handlers[] = {
 
 static void process(u8_t *pack, int len) {
 	struct handler *h = handlers;
+	// Squeezebox 3 display commands have no effect on this headless player.
+	if (device_id == 4 && len >= 4 && (!strncmp((char *)pack, "visu", 4) ||
+									 !strncmp((char *)pack, "stat", 4) ||
+									 !strncmp((char *)pack, "visg", 4) ||
+									 !strncmp((char *)pack, "grfe", 4) ||
+									 !strncmp((char *)pack, "grfb", 4))) {
+		LOG_DEBUG("ignored display command %.4s", (char *)pack);
+		return;
+	}
 	while (h->handler && strncmp((char *)pack, h->opcode, 4)) { h++; }
 
 	if (h->handler) {
@@ -825,7 +835,7 @@ in_addr_t discover_server(char *default_server) {
 #define FIXED_CAP_LEN 256
 #define VAR_CAP_LEN   128
 
-void slimproto(log_level level, char *server, u8_t mac[6], const char *name, const char *namefile, const char *modelname, int maxSampleRate) {
+void slimproto(log_level level, char *server, u8_t mac[6], const char *name, const char *namefile, const char *modelname, int maxSampleRate, u8_t deviceid) {
 	struct sockaddr_in serv_addr;
 	static char fixed_cap[FIXED_CAP_LEN], var_cap[VAR_CAP_LEN] = "";
 	bool reconnect = false;
@@ -839,6 +849,7 @@ void slimproto(log_level level, char *server, u8_t mac[6], const char *name, con
 	wake_create(wake_e);
 
 	loglevel = level;
+	device_id = deviceid;
 	running = true;
 
 	if (server) {
