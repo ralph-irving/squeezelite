@@ -182,6 +182,47 @@ This does not emulate the hardware or change the reported codec capabilities.
 Other IDs may require protocol features that Squeezelite does not implement.
 This option is independent of
 .BR \-M .
+.RS
+.PP
+Lyrion Music Server recognizes the following HELO device IDs:
+.TP
+.B 2
+Squeezebox (original).
+.TP
+.B 3
+SoftSqueeze.
+.TP
+.B 4
+Squeezebox 2 / Squeezebox 3 (Classic).
+.TP
+.B 5
+Transporter.
+.TP
+.B 6
+SoftSqueeze3.
+.TP
+.B 7
+Squeezebox Receiver.
+.TP
+.B 8
+SqueezeSlave.
+.TP
+.B 9
+Squeezebox Controller (remote control, not an audio player).
+.TP
+.B 10
+Squeezebox Boom.
+.TP
+.B 11
+SoftBoom.
+.TP
+.B 12
+SqueezePlay (default).
+.PP
+IDs 0 and 1 are not assigned in the server's HELO device-ID table.
+Recognition does not imply that Squeezelite implements the corresponding
+device's protocol features.
+.RE
 .TP
 .B \-n <name>
 Set the player name. This name is used by the Lyrion Music Server to refer to
