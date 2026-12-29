@@ -101,6 +101,7 @@ static void usage(const char *argv0) {
 #endif
 		   "  -m <mac addr>\t\tSet mac address, format: ab:cd:ef:12:34:56\n"
 		   "  -M <modelname>\tSet the squeezelite player model name sent to the server (default: " MODEL_NAME_STRING ")\n"
+		   "  -T <deviceid>\t\tSet the SlimProto device ID (0-255, default 12); 4 = Squeezebox 2/3 (no display)\n"
 		   "  -n <name>\t\tSet the player name\n"
 		   "  -N <filename>\t\tStore player name in filename to allow server defined name changes to be shared between servers (not supported with -n)\n"
 		   "  -W\t\t\tRead wave and aiff format from header, ignore server parameters\n"
@@ -305,6 +306,7 @@ int main(int argc, char **argv) {
 	char *name = NULL;
 	char *namefile = NULL;
 	char *modelname = NULL;
+	u8_t deviceid = 12; // squeezeplay
 	extern bool pcm_check_header;
 	extern bool user_rates;
 	char *logfile = NULL;
@@ -366,11 +368,11 @@ int main(int argc, char **argv) {
 
 	while (optind < argc && strlen(argv[optind]) >= 2 && argv[optind][0] == '-') {
 		char *opt = argv[optind] + 1;
-		if (strstr("oabcCdefmMnNpPrsZ"
+		if ((!strcmp(opt, "T") || strstr("oabcCdefmMnNpPrsZ"
 #if ALSA
 				   "UVO"
 #endif
-				   , opt) && optind < argc - 1) {
+				   , opt)) && optind < argc - 1) {
 			optarg = argv[optind + 1];
 			optind += 2;
 		} else if (strstr("kKltz?W"
@@ -474,6 +476,21 @@ int main(int argc, char **argv) {
 			break;
 		case 'M':
 			modelname = optarg;
+			break;
+		case 'T':
+			{
+				unsigned long value;
+				char *end;
+				errno = 0;
+				value = strtoul(optarg, &end, 10);
+				if (!*optarg || strspn(optarg, "0123456789") != strlen(optarg) ||
+					*end || errno == ERANGE || value > 255) {
+					fprintf(stderr, "\nError: invalid device ID: %s (expected 0-255)\n\n", optarg);
+					usage(argv[0]);
+					exit(1);
+				}
+				deviceid = (u8_t)value;
+			}
 			break;
 		case 'r':
 			{ 
@@ -855,7 +872,7 @@ int main(int argc, char **argv) {
 		exit(1);
 	}
 
-	slimproto(log_slimproto, server, mac, name, namefile, modelname, maxSampleRate);
+	slimproto(log_slimproto, server, mac, name, namefile, modelname, maxSampleRate, deviceid);
 
 	decode_close();
 	stream_close();
