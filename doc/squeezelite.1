@@ -5,7 +5,7 @@
 .\" First parameter, NAME, should be all caps
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
 .\" other parameters are allowed: see man(7), man(1)
-.TH SQUEEZELITE 1 "2026-08-18" "Debian Project"
+.TH SQUEEZELITE 1 "2026-12-27" "Debian Project"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -170,6 +170,59 @@ detected, and should not need to be provided in most circumstances.
 .B \-M <modelname>
 Override the player's hardware model name. The default value is
 .IR SqueezeLite .
+.TP
+.B \-T <deviceid>
+Override the SlimProto HELO device ID with a decimal value from 0 to 255.
+The default is 12 (SqueezePlay).
+Use 4 to select the shared Squeezebox 2/3 (Classic) identity; in this mode, display and
+visualization commands are ignored because Squeezelite has no hardware display.
+Lyrion Music Server may label this identity as Squeezebox2; it distinguishes
+the Classic model name using the player's MAC address.
+This does not emulate the hardware or change the reported codec capabilities.
+Other IDs may require protocol features that Squeezelite does not implement.
+This option is independent of
+.BR \-M .
+.RS
+.PP
+Lyrion Music Server recognizes the following HELO device IDs:
+.TP
+.B 2
+Squeezebox (original).
+.TP
+.B 3
+SoftSqueeze.
+.TP
+.B 4
+Squeezebox 2 / Squeezebox 3 (Classic).
+.TP
+.B 5
+Transporter.
+.TP
+.B 6
+SoftSqueeze3.
+.TP
+.B 7
+Squeezebox Receiver.
+.TP
+.B 8
+SqueezeSlave.
+.TP
+.B 9
+Squeezebox Controller (remote control, not an audio player).
+.TP
+.B 10
+Squeezebox Boom.
+.TP
+.B 11
+SoftBoom.
+.TP
+.B 12
+SqueezePlay (default).
+.PP
+IDs 0 and 1 are not assigned in the server's HELO device-ID table.
+Recognition does not imply that Squeezelite implements the corresponding
+device's protocol features.
+.RE
 .TP
 .B \-n <name>
 Set the player name. This name is used by the Lyrion Music Server to refer to
