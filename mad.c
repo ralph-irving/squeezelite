@@ -213,6 +213,13 @@ static decode_state mad_decode(void) {
 
 	MAD(m, stream_buffer, &m->stream, m->readbuf, m->readbuf_len);
 
+	// A seek can land inside a frame. Have libmad check for the next sync
+	// word before the first frame sets the output rate. At EOF there may
+	// be only one frame left.
+	if (decode.new_stream && !eos) {
+		m->stream.sync = 0;
+	}
+
 	while (true) {
 		size_t frames;
 		s32_t *iptrl;
@@ -239,6 +246,18 @@ static decode_state mad_decode(void) {
 			m->last_error = m->stream.error;
 			return ret;
 		};
+
+		if (decode.new_stream && !eos) {
+			const unsigned char *cur = m->stream.this_frame;
+			const unsigned char *next = m->stream.next_frame;
+
+			// A second sync word can also occur in the payload. Check
+			// the MPEG version, layer and sample rate, allowing VBR.
+			if (((cur[1] ^ next[1]) & 0x1e) || ((cur[2] ^ next[2]) & 0x0c)) {
+				m->stream.next_frame = cur + 1;
+				return DECODE_RUNNING;
+			}
+		}
 
 		MAD(m, synth_frame, &m->synth, &m->frame);
 
